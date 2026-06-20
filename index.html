@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pinpoint — Find opportunities near you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ========================= NAVBAR ========================= -->
+<header class="navbar">
+  <div class="navbar-left">
+    <div class="logo">
+      <span class="logo-pin">📍</span>
+      <span class="logo-text">Pinpoint</span>
+    </div>
+    <nav class="navbar-tabs" id="roleSwitch">
+      <button class="navtab active" data-role="student">Discover</button>
+      <button class="navtab" data-role="org">For Organizations</button>
+    </nav>
+  </div>
+
+  <div class="navbar-right">
+    <button class="btn btn-ghost" id="navPostBtn">+ Post an Opportunity</button>
+    <div class="profile-chip" id="profileChip">
+      <div class="avatar avatar-student" id="profileAvatar">JC</div>
+      <div class="profile-meta">
+        <div class="profile-name" id="profileName">Jamie Chen</div>
+        <div class="profile-sub" id="profileSub">Grade 11 · Burnaby, BC</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ========================= STUDENT / DISCOVER VIEW ========================= -->
+<main class="view active" id="studentView">
+
+  <div class="search-row">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search opportunities, organizations, or keywords (e.g. “robotics”, “hospital”, “writing”)">
+    </div>
+    <div class="search-location">
+      <span class="search-icon">📍</span>
+      <span>Lower Mainland, BC</span>
+    </div>
+    <button class="btn btn-primary" id="searchBtn">Search</button>
+  </div>
+
+  <div class="discover-layout">
+
+    <!-- Filters -->
+    <aside class="filters-panel">
+      <div class="filters-header">Filters</div>
+
+      <div class="filter-group">
+        <div class="filter-label">Opportunity Type</div>
+        <label class="check-pill check-volunteer">
+          <input type="checkbox" class="cat-filter" value="Volunteer" checked>
+          <span class="pill-dot"></span> Volunteer
+        </label>
+        <label class="check-pill check-internship">
+          <input type="checkbox" class="cat-filter" value="Internship" checked>
+          <span class="pill-dot"></span> Internship
+        </label>
+        <label class="check-pill check-competition">
+          <input type="checkbox" class="cat-filter" value="Competition" checked>
+          <span class="pill-dot"></span> Competition
+        </label>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">City</div>
+        <select id="cityFilter">
+          <option value="">All cities</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">Category Tag</div>
+        <div id="subtypeFilterWrap" class="subtype-wrap"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">Sort by</div>
+        <select id="sortFilter">
+          <option value="relevance">Relevance</option>
+          <option value="newest">Newest posted</option>
+          <option value="az">Name (A–Z)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-text" id="resetFiltersBtn">Reset filters</button>
+    </aside>
+
+    <!-- Map -->
+    <div class="map-panel">
+      <div id="map"></div>
+      <div class="map-legend">
+        <span><i class="dot dot-volunteer"></i> Volunteer</span>
+        <span><i class="dot dot-internship"></i> Internship</span>
+        <span><i class="dot dot-competition"></i> Competition</span>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="list-panel">
+      <div class="list-header">
+        <span id="resultsCount">27 opportunities found</span>
+      </div>
+      <div class="listings" id="listingsList"></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ========================= ORGANIZATION VIEW ========================= -->
+<main class="view" id="orgView">
+  <div class="org-shell">
+
+    <div class="org-header">
+      <div class="org-identity">
+        <div class="org-logo" id="orgLogo">SW</div>
+        <div>
+          <div class="org-name" id="orgName">Science World</div>
+          <div class="org-tagline" id="orgTagline">TELUS World of Science — Vancouver, BC</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="orgPostBtn">+ Post New Opportunity</button>
+    </div>
+
+    <div class="org-stats">
+      <div class="stat-card">
+        <div class="stat-value" id="statListings">0</div>
+        <div class="stat-label">Active Listings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statViews">0</div>
+        <div class="stat-label">Total Views</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statApplicants">0</div>
+        <div class="stat-label">Total Applicants</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statRate">—</div>
+        <div class="stat-label">Avg. Views → Applicants</div>
+      </div>
+    </div>
+
+    <div class="org-tabs">
+      <button class="org-tab active" data-tab="listings">Your Listings</button>
+      <button class="org-tab" data-tab="applicants">Applicants</button>
+    </div>
+
+    <div class="org-tab-content" id="orgListingsTab">
+      <table class="org-table">
+        <thead>
+          <tr>
+            <th>Opportunity</th>
+            <th>Type</th>
+            <th>City</th>
+            <th>Status</th>
+            <th>Views</th>
+            <th>Applicants</th>
+            <th>Posted</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="orgTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="org-tab-content hidden" id="orgApplicantsTab">
+      <div class="applicants-toolbar">
+        <label for="applicantsListingSelect" class="filter-label">Viewing applicants for:</label>
+        <select id="applicantsListingSelect"></select>
+      </div>
+      <table class="org-table">
+        <thead>
+          <tr>
+            <th>Applicant</th>
+            <th>School</th>
+            <th>Grade</th>
+            <th>Applied</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="applicantsTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+
+<!-- ========================= OPPORTUNITY DETAIL MODAL ========================= -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-card modal-detail">
+    <button class="modal-close" id="closeDetailModal">✕</button>
+    <div id="detailModalContent"></div>
+  </div>
+</div>
+
+<!-- ========================= POST OPPORTUNITY MODAL ========================= -->
+<div class="modal-overlay" id="postModal">
+  <div class="modal-card modal-post">
+    <button class="modal-close" id="closePostModal">✕</button>
+    <h2>Post a New Opportunity</h2>
+    <p class="modal-subtitle">This listing will appear on the student map &amp; search instantly.</p>
+    <form id="postForm">
+      <div class="form-row">
+        <label>Opportunity Name</label>
+        <input type="text" id="formName" required placeholder="e.g. Summer Youth Robotics Camp">
+      </div>
+      <div class="form-row form-row-split">
+        <div>
+          <label>Type</label>
+          <select id="formCategory" required>
+            <option value="Volunteer">Volunteer</option>
+            <option value="Internship">Internship</option>
+            <option value="Competition">Competition</option>
+          </select>
+        </div>
+        <div>
+          <label>Category Tag</label>
+          <input type="text" id="formSubtype" required placeholder="e.g. STEM, Healthcare, Robotics">
+        </div>
+      </div>
+      <div class="form-row form-row-split">
+        <div>
+          <label>City</label>
+          <select id="formCity" required></select>
+        </div>
+        <div>
+          <label>Address / Venue</label>
+          <input type="text" id="formAddress" required placeholder="e.g. 1455 Quebec St, Vancouver, BC">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Description</label>
+        <textarea id="formDescription" required rows="3" placeholder="What will participants do?"></textarea>
+      </div>
+      <div class="form-row">
+        <label>Eligibility</label>
+        <input type="text" id="formEligibility" required placeholder="e.g. Grades 9-12, ages 14-18">
+      </div>
+      <div class="form-row form-row-split">
+        <div>
+          <label>Application Deadline</label>
+          <input type="text" id="formDeadline" required placeholder="e.g. Rolling, or June 30, 2026">
+        </div>
+        <div>
+          <label>Application Link</label>
+          <input type="url" id="formUrl" required placeholder="https://">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Publish Listing</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
